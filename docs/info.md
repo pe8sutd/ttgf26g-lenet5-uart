@@ -69,7 +69,21 @@ Without a browser: `python3 pad/send_digit.py board /dev/ttyACM0 7` (`COM3` or s
 
 ### USB-UART adapter on the Pmod (with optional RTS/CTS)
 
-Connect a 3.3 V adapter: adapter TX to `uio[2]`, adapter RX to `uio[1]`, GND to GND, and for flow control adapter RTS to `uio[0]` (CTS) and adapter CTS to `uio[3]` (RTS). Set `ui[0]` = 1, `ui[2]` for the baud rate and `ui[4]` = 1 to use flow control. Clock the project at 10 MHz. On `pad/index.html` choose **Link** "USB-UART adapter", the same baud rate and, if wired, **RTS/CTS flow control**; or run `python3 pad/send_digit.py adapter /dev/ttyUSB0 7 115200`.
+Connect a 3.3 V adapter: adapter TX to `uio[2]`, adapter RX to `uio[1]`, GND to GND, and for flow control adapter RTS to `uio[0]` (CTS) and adapter CTS to `uio[3]` (RTS).
+
+The chip must see `ui[0]` = 1, `ui[2]` = 0 for 9600 baud (1 for 115200), `ui[4]` = 1 only with flow control, and a 10 MHz clock. On `pad/index.html` choose **Link** "USB-UART adapter", the baud rate and flow control, then press **Set up demo board for Pmod**: it asks for the demo board's own USB port and lets its RP drive those `ui` pins and the clock (`pad/tt_pmod_setup.py`; by hand: `mpremote run pad/tt_pmod_setup.py`). Then press **Connect chip** and choose the adapter's port. Without a browser: `python3 pad/send_digit.py adapter /dev/ttyUSB0 7 9600`.
+
+### Settings of the `ui` pins
+
+| Link | `ui[0]` RX_SEL | `ui[2]` BAUD_SEL | `ui[4]` FLOW_EN | Set by |
+|---|---|---|---|---|
+| Demo board USB, 9600 baud | 0 | 0 | 0 | `tt_bridge.py` (`ui_in = 0x08`, `ui[3]` idles high) |
+| Pmod adapter, 9600 baud | 1 | 0 | 0 or 1 | `tt_pmod_setup.py` (`ui_in = 0x01` or `0x11`) |
+| Pmod adapter, 115200 baud | 1 | 1 | 0 or 1 | `tt_pmod_setup.py` (`ui_in = 0x05` or `0x15`) |
+
+Keep the DIP switches off while the RP drives the `ui` pins; with the RP in manual-input mode the DIP switches set the same values (switch n = `ui[n-1]`).
+
+The bridge takes the RP GPIOs for `ui[3]` and `uo[4]` from the board firmware's pin map: GPIO12/13 (hardware UART0) on the RP2040 demo board, GPIO20/37 (UART1) on the RP2350B demo board v3. Elsewhere it falls back to a PIO UART.
 
 ## External hardware
 

@@ -29,7 +29,7 @@ else:
     with serial.Serial(port, 115200, timeout=5) as s:
         s.write(b"\x03\x03\x05" + open(os.path.join(here, "tt_bridge.py"), "rb").read().replace(b"\n", b"\r") + b"\x04")
         t0 = time.time(); line = b""
-        while b"LENET READY" not in line and time.time() - t0 < 15:
+        while not line.strip().startswith(b"LENET READY") and time.time() - t0 < 15:
             line = s.readline(); print("board:", line.decode(errors="replace").strip()) if b"LENET" in line else None
         s.write(("D" + "".join(str(v) for r in img for v in r) + "\n").encode())
         while True:

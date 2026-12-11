@@ -140,9 +140,10 @@ async def test_noise(dut):
         await recognise(dut, host, img, f"noise {i}")
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_pmod_flow_control(dut):
-    """Pmod UART with RTS/CTS: the answer waits for CTS; an aborted image does no harm."""
+    """Pmod UART (ui[0] = 1, RXD uio[2]) with RTS/CTS (ui[4] = 1): the answer waits for CTS;
+    an aborted image does no harm.  Also at gate level."""
     host = await start(dut, pmod=True, flow=True)
     await host.send(frame(to_bits(DIGITS[8]), GROUPS)[:300])
     host.set_cts_n(1)  # host not ready to receive
@@ -173,8 +174,8 @@ async def test_glitch(dut):
     await recognise(dut, host, to_bits(DIGITS[2]), "after glitches")
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_9600_baud(dut):
-    """The default 9600 baud (ui[2] = 0) through the demo board pins."""
+    """The default 9600 baud (ui[2] = 0) through the demo board pins (ui[3] / uo[4]).  Also at gate level."""
     host = await start(dut, slow=True)
     await recognise(dut, host, to_bits(DIGITS[4]), "9600 baud")
