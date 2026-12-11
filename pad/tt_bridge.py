@@ -9,7 +9,7 @@
 import sys, time
 from machine import UART, Pin
 
-GROUPS = 2                           # map groups in the chip: 10 x GROUPS passes per image
+GROUPS = 4                           # map groups in the chip: 10 x GROUPS passes per image
 
 try:
     from ttboard.demoboard import DemoBoard
@@ -53,7 +53,7 @@ while True:
         continue
     while uart.any():
         uart.read()
-    uart.write(frame(line[1:]))     # 580 bytes: about 0.6 s at 9600 baud
+    uart.write(frame(line[1:]))     # 1160 bytes: about 1.2 s at 9600 baud
     t0 = time.ticks_ms()
     ans = None
     while ans is None and time.ticks_diff(time.ticks_ms(), t0) < 3000:

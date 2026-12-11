@@ -16,7 +16,7 @@ Images arrive over a UART: the demo board's RP2040 (UART to USB) or a Pmod UART 
 ## Rebuild the weights
 
 ```
-python3 model/train.py --data <mnist dir> --g 2 --n1 2 --n2 4 --lr 3e-2 --epochs 40 --out model/weights.json
+python3 model/train.py --data <mnist dir> --g 4 --n1 1 --n2 2 --lr 3e-2 --epochs 80 --seed 4 --out model/weights.json
 python3 model/gen_rom.py
 python3 model/make_test_digits.py <mnist dir>
 cd test && make

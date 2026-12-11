@@ -13,21 +13,21 @@ The network is the LeNet-5 of [pe8sutd/tt-gf26g-lenet5](https://github.com/pe8su
 |---|---|
 | Input 32x32, grey | 14x14, 1 bit |
 | C1 5x5 conv + S2 subsampling | 4x4 conv, stride 2: 4 maps of 6x6 |
-| C3 5x5 conv, partly connected | 3x3 conv, 8 maps of 4x4 in two separate groups (2 C1 maps -> 4 C3 maps each) |
+| C3 5x5 conv, partly connected | 3x3 conv, 8 maps of 4x4 in four separate groups (1 C1 map -> 2 C3 maps each) |
 | S4 average pooling | 2x2 sum pooling |
 | C5 + F6 + OUT | one fully connected layer, 32 inputs to 10 scores, then argmax |
 | tanh-like squashing | piecewise-linear sigmoid, 2-bit output |
-| about 60,000 real weights | 528 weights in Q3.2, plus 22 biases, stored as logic |
+| about 60,000 real weights | 456 weights in Q3.2, plus 22 biases, stored as logic |
 
-It recognises 93.0 % of the 10,000 MNIST test images. The integer model in `model/golden.py` gives exactly the same scores as the trained network, and the RTL gives the same answer as the model in every test.
+It recognises 91.9 % of the 10,000 MNIST test images. The integer model in `model/golden.py` gives exactly the same scores as the trained network, and the RTL gives the same answer as the model in every test.
 
-**No image memory.** The chip keeps the last 46 pixels (the C1 window and its line buffer) and the last 15 C1 results of the two maps of one group (the C3 window). The host sends the picture 20 times, once for each of the 10 classes and 2 groups; each pass adds the part of one group to the score of one class.
+**No image memory.** The chip keeps the last 46 pixels (the C1 window and its line buffer) and the last 15 C1 results of the map of one group (the C3 window). The host sends the picture 40 times, once for each of the 10 classes and 4 groups; each pass adds the part of one group to the score of one class.
 
-**One multiplier, one adder.** All layers share a single multiply-add unit. C1 takes 32 clocks per position and is done before the next pixel arrives; C3 takes 76 clocks and may run on while the next pixel (never a C1 position) comes in. So the chip keeps up with 115200 baud without flow control.
+**One multiplier, one adder.** All layers share a single multiply-add unit. C1 takes 16 clocks per position and C3 20 clocks, well inside the 87 clocks of one bit at 115200 baud, so the chip keeps up without flow control. (C3 may even run on while the next pixel, never a C1 position, comes in.)
 
 ### Serial protocol
 
-8 data bits, no parity, 1 stop bit, LSB first. With a 10 MHz clock: 9600 baud, or 115200 baud when `ui[2]` is 1. One picture is 20 passes of 29 bytes, class 0 to 9 and, inside each class, group 0 and 1:
+8 data bits, no parity, 1 stop bit, LSB first. With a 10 MHz clock: 9600 baud, or 115200 baud when `ui[2]` is 1. One picture is 40 passes of 29 bytes, class 0 to 9 and, inside each class, group 0 to 3:
 
 | Byte | bit 0 | bits 1-7 |
 |---|---|---|
@@ -63,7 +63,7 @@ Both follow the Tiny Tapeout pinout conventions.
 
 1. Plug the demo board into the computer. Turn DIP switches 1 to 5 off, so they do not fight the RP2040.
 2. Run `python3 pad/send_digit.py board /dev/ttyACM0 7` (`COM3` or similar on Windows). It pastes `pad/tt_bridge.py` into the board's MicroPython prompt; the bridge selects this project, sets a 10 MHz clock, resets it and joins the chip's UART (9600 baud) to the USB port.
-3. After about 0.6 s the display and the script show the chip's answer, next to the answer of the integer model.
+3. After about 1.2 s the display and the script show the chip's answer, next to the answer of the integer model.
 
 A drawing instead of a stored digit: a text file of 14 lines of 14 characters, `#` = ink, in place of `7`.
 
