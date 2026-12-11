@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeNet-5 Q3.2 chip link</title>
+<style>
+:root{--bg:#eceee9;--card:#f9faf7;--ink:#1c2320;--mute:#5e6862;--line:#cdd3cb;--acc:#0b6b4f;--seg:#e2432a;--off:#2a2320;--panel:#161211;--grid:#dfe3dc}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--card:#1d2320;--ink:#e6ebe7;--mute:#97a39c;--line:#37413b;--acc:#5cc7a1;--grid:#2a322d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:940px;margin:0 auto;padding:28px 16px 40px}h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+p{margin:0 0 16px;color:var(--mute);max-width:65ch}.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+#draw{width:min(100%,392px);aspect-ratio:1;background:var(--card);border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:crosshair;display:block}
+.left{flex:1 1 320px;max-width:392px}.right{flex:1 1 300px;display:grid;gap:18px}
+h2{font-size:14px;font-weight:600;margin:0 0 6px}button{font:inherit;padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--bg)}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.two{display:flex;gap:20px;flex-wrap:wrap}.disp{background:var(--panel);border-radius:8px;padding:14px 20px;width:120px}
+.disp polygon{fill:var(--off)}.disp .on{fill:var(--seg)}#grid{width:150px;height:150px;border:1px solid var(--line);image-rendering:pixelated;background:var(--card)}
+.bar{display:grid;grid-template-columns:1.4em 1fr 3.5em;gap:8px;align-items:center;font-variant-numeric:tabular-nums;font-size:14px}.bar i{display:block;height:10px;background:var(--line);border-radius:2px}.bar.top i{background:var(--acc)}.bar span:last-child{text-align:right;color:var(--mute)}
+#status{min-height:1.5em;margin-top:10px;color:var(--ink)}label{font-size:14px;color:var(--mute)}select,input{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.log{background:var(--panel);color:#cfd8d2;border-radius:8px;padding:10px 12px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;height:190px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.log .tx{color:#8fb8a8}.log .hd{color:#f2c14e}.log .rx{color:#ff8a70;font-weight:600}.log .info{color:#97a39c}
+.pins{display:flex;gap:6px;align-items:center;font:13px ui-monospace,monospace;color:var(--mute)}.pins b{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:4px;background:var(--line);color:var(--ink)}.pins b.on{background:var(--seg);color:#fff}
+progress{width:100%;height:8px}.big{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}.res{display:flex;gap:24px;align-items:flex-end}.res div span{display:block;font-size:13px;color:var(--mute)}
+.dp{fill:var(--off)}.dp.on{fill:var(--seg)}
+</style>
+</head>
+<body><main>
+<h1>LeNet-5 Q3.2 chip link</h1>
+<p>Write a digit from 0 to 9, or pick an example. The page turns it into 14&nbsp;×&nbsp;14 pixels, sends it to <b>tt_um_pe8sutd_lenet5_q32</b> over a UART (40 passes: 10 classes × 4 groups) and shows what the chip answers. It runs the same integer network itself, so you can compare. Connecting needs Chrome or Edge.</p>
+<div class="row">
+<div class="left">
+<canvas id="draw" width="392" height="392" aria-label="Writing area"></canvas>
+<div class="btns"><button id="clear">Clear</button><label>Example <select id="ex"><option value="">–</option></select></label><button id="send" disabled>Send again</button></div>
+<div class="btns"><label>Link <select id="link"><option value="board">Demo board USB (RP2040, ui[3] / uo[4])</option><option value="adapter">USB-UART adapter on Pmod (uio[2] / uio[1])</option></select></label></div>
+<div class="btns" id="adopt" hidden><label>Baud <select id="baud"><option>9600</option><option>115200</option></select></label><label><input type="checkbox" id="rtscts"> RTS/CTS flow control (ui[4] = 1)</label></div>
+<div class="btns"><button id="conn" class="main">Connect chip</button></div>
+<div id="status" role="status"></div>
+</div>
+<div class="right">
+<div class="two">
+<div><h2>7-segment display</h2><div class="disp"><svg id="seg" viewBox="0 0 70 104" role="img" aria-label="blank"></svg></div></div>
+<div><h2>Pixels sent, 14 × 14</h2><canvas id="grid" width="14" height="14"></canvas></div>
+</div>
+<div class="res">
+<div><span>Chip</span><b class="big" id="chip">–</b></div>
+<div><span>Model in this page</span><b class="big" id="model">–</b></div>
+<div><span>Match</span><b class="big" id="match">–</b></div>
+</div>
+<div><h2>Output pins</h2><div class="pins">uio[7:4] DIGIT <span id="pins"></span> &nbsp; RTS <b id="rts">0</b></div></div>
+<div><h2>Sending</h2><progress id="prog" max="1" value="0"></progress><div class="log" id="log" aria-live="polite"></div></div>
+<div><h2>Class scores in the model (units 1/16)</h2><div id="bars"></div></div>
+</div>
+</div>
+</main>
+<script>
+// WEIGHTS-BEGIN
+const W = {"G":4,"N1":1,"N2":2,"Q":2,"pix_t":0.35,"val":0.9363999962806702,"test":0.9193000197410583,"w1":[[[0,0,0,6],[-5,-1,-1,-6],[-11,-32,-32,-14],[0,0,-1,0]],[[4,3,6,7],[2,4,10,-4],[4,7,-2,-14],[7,5,-2,-7]],[[0,6,2,6],[0,7,6,6],[-6,0,-2,1],[-15,-32,-20,-7]],[[2,4,0,-8],[3,-1,-15,-7],[0,-1,-32,4],[4,-10,-15,3]]],"b1":[13,-21,-1,8],"w3":[[[[-22,2,26],[7,18,-4],[31,1,-21]]],[[[-6,14,22],[-12,-32,-32],[11,21,-1]]],[[[7,11,-19],[-5,31,-19],[26,9,3]]],[[[-29,-32,-27],[9,1,8],[-3,12,-11]]],[[[-12,-32,-19],[-2,0,14],[14,19,6]]],[[[11,-32,-1],[-1,-32,-2],[4,-7,-3]]],[[[-18,3,24],[-3,-12,-19],[-32,-11,0]]],[[[-10,-32,-32],[-2,-4,5],[8,9,4]]]],"b3":[-14,20,-6,8,-12,5,17,13],"wo":[[[[-17,11],[-7,-20]],[[13,23],[24,-3]],[[7,-4],[2,-22]],[[11,-4],[-32,4]],[[-4,6],[-4,7]],[[3,-5],[23,-14]],[[-1,0],[16,4]],[[-1,8],[-24,2]]],[[[16,3],[-6,18]],[[13,26],[17,-2]],[[-17,2],[27,9]],[[-21,-19],[6,-18]],[[-10,3],[-17,-2]],[[-10,14],[7,11]],[[-1,-32],[-18,3]],[[-8,-21],[-12,-5]]],[[[5,5],[-18,24]],[[-32,22],[8,-23]],[[4,-8],[16,18]],[[1,-2],[0,2]],[[12,-12],[14,12]],[[-30,-2],[8,-18]],[[-1,-4],[5,31]],[[22,-3],[-7,0]]],[[[18,-5],[-6,-1]],[[-16,13],[-32,14]],[[-9,1],[-6,-3]],[[12,-6],[-9,8]],[[-17,2],[-18,-7]],[[-28,3],[-20,-3]],[[1,14],[23,18]],[[31,6],[-1,1]]],[[[-18,-21],[15,5]],[[7,16],[6,5]],[[2,-26],[11,9]],[[-13,-8],[13,-16]],[[8,14],[-7,5]],[[27,22],[-15,10]],[[4,-27],[-6,-14]],[[-32,-32],[18,13]]],[[[1,8],[-8,-5]],[[16,-32],[-28,13]],[[-2,31],[-6,-13]],[[-3,15],[-3,21]],[[5,4],[-3,-12]],[[-2,-32],[-16,6]],[[2,13],[20,9]],[[3,29],[-2,-1]]],[[[-7,16],[-10,-1]],[[31,-32],[31,0]],[[6,12],[-9,-3]],[[-27,-14],[-12,16]],[[-22,-1],[5,15]],[[21,-20],[2,-8]],[[0,-8],[9,25]],[[-32,-4],[-20,20]]],[[[14,-13],[6,-13]],[[-21,13],[6,1]],[[12,-9],[10,9]],[[29,6],[-18,-16]],[[13,-11],[-13,-13]],[[-28,5],[5,1]],[[19,0],[-28,-32]],[[31,3],[-12,3]]],[[[0,-11],[-16,-4]],[[8,-2],[24,-16]],[[-5,-3],[-7,-2]],[[-16,5],[9,7]],[[-6,9],[-16,-17]],[[1,-10],[21,11]],[[6,15],[-2,20]],[[15,11],[5,-2]]],[[[-20,-13],[25,1]],[[-2,11],[-16,11]],[[8,-19],[1,3]],[[6,13],[9,-21]],[[3,-6],[-9,-11]],[[13,4],[-26,7]],[[-12,21],[5,-27]],[[16,2],[18,-19]]]],"bo":[-17,-29,-18,32,1,13,4,21,2,-16]};
+// WEIGHTS-END
+// BRIDGE-BEGIN
+const BRIDGE = "# MicroPython for the RP2040 on the Tiny Tapeout demo board.\n# USB serial <-> chip UART (ui[3] = RX of the chip, uo[4] = TX of the chip, 9600 baud).\n#\n# The writing pad page and pad/send_digit.py paste this file into the board's\n# REPL themselves.  To run it by hand:  mpremote run pad/tt_bridge.py\n#\n# PC -> board:  \"D\" + 196 characters 0/1 (14 rows of 14 pixels, 1 = ink) + newline\n# board -> PC:  \"DIGIT n\", or \"LENET ERROR ...\" lines\nimport sys, time\nfrom machine import UART, Pin\n\nGROUPS = 4                           # map groups in the chip: 10 x GROUPS passes per image\n\ntry:\n    from ttboard.demoboard import DemoBoard\n    from ttboard.mode import RPMode\n    tt = DemoBoard.get()\n    tt.shuttle.tt_um_pe8sutd_lenet5_q32.enable()\n    tt.mode = RPMode.ASIC_RP_CONTROL\n    tt.ui_in.value = 0x08            # ui[3] idle high, ui[2] = 0: 9600 baud, ui[0] = 0: RX on ui[3]\n    tt.clock_project_PWM(10_000_000)\n    tt.reset_project(True)\n    time.sleep_ms(10)\n    tt.reset_project(False)\nexcept Exception as e:\n    print(\"LENET ERROR setup:\", e)\n\n# GPIO12 drives ui[3], GPIO13 reads uo[4]: UART0 of the RP2040\nuart = UART(0, baudrate=9600, tx=Pin(12), rx=Pin(13), timeout=10)\n\n\ndef frame(bits):\n    body = bytearray()\n    for r in range(14):\n        for h in (0, 7):\n            v = 0\n            for i in range(7):\n                if bits[14 * r + h + i] == \"1\":\n                    v |= 1 << (i + 1)\n            body.append(v)\n    out = bytearray()\n    for c in range(10):\n        for g in range(GROUPS):\n            out.append(c << 3 | g << 1 | 1)\n            out.extend(body)\n    return out\n\n\nprint(\"LENET READY\")\nwhile True:\n    line = sys.stdin.readline().strip()\n    if not line.startswith(\"D\") or len(line) != 197:\n        continue\n    while uart.any():\n        uart.read()\n    uart.write(frame(line[1:]))     # 1160 bytes: about 1.2 s at 9600 baud\n    t0 = time.ticks_ms()\n    ans = None\n    while ans is None and time.ticks_diff(time.ticks_ms(), t0) < 3000:\n        b = uart.read(1)\n        # uo[4] doubles as display segment E: ignore the noise it makes between answers\n        if b and 0x30 <= b[0] <= 0x39:\n            ans = b[0] - 0x30\n    print(\"DIGIT %d\" % ans if ans is not None else \"LENET ERROR no answer from the chip\")\n";
+// BRIDGE-END
+// DIGITS-BEGIN
+const DIGITS = {"0":["..............","..............","......##......","......###.....",".....#####....","....###..##...","....##...##...","....#....##...","...##...###...","...##.####....","....######....",".....###......","..............",".............."],"1":["..............","..............","........#.....","........#.....","........#.....",".......##.....",".......#......",".......#......","......##......","......#.......","......#.......",".....##.......","..............",".............."],"2":["..............","......##......","....#####.....","....#..##.....",".......##.....","......##......",".....##.......",".....##.......","....##........","....##........","....#########.",".......##.....","..............",".............."],"3":["..............","..............","..............","....#####.....","....#.###.....","......##......",".....####.....","......####....","........##....","........##....","......###.....","....###.......","....##........",".............."],"4":["..............","..............","..............",".....#....#...",".....#....#...","....#....##...","...##....#....","...##...##....","....######....","........##....","........##....","........#.....","..............",".............."],"5":["..............","..............","........####..","......#######.","....#..#......","...##.........","...#..........","..###.........","...#######....",".....#####....","......####....",".......##.....","..............",".............."],"6":["..............","......#.......",".....##.......",".....#........","....##........","....#...####..","....#.###..#..","...##.#....#..","...##.#...#...","...##..#.##...","....#####.....","......#.......","..............",".............."],"7":["..............","..............","..............","..............","...########...",".........##...",".........#....","........##....","........#.....",".......##.....","......##......","......#.......",".....##.......",".....#........"],"8":["..............","..............","..........#...",".......##.##..","....###..##...","...##...#.....","...##..#......","....####......",".....#####....",".....##..#....",".....##..#....","......####....","..............",".............."],"9":["..............","..............","..............","......#.......",".....###......","....#####.....","....#..##.....","....#####.....",".....##.##....",".........#....",".........##...","..........#...","...........#..",".............."]};
+// DIGITS-END
+
+// ---- exact integer model of the chip (same as model/golden.py) ----------------------
+// Q3.2 weights, binary pixels (mux multipliers), PWL sigmoid 0.5 + s/8 kept as 2 bits.
+const hsig2 = (v, sh) => Math.max(0, Math.min(3, (v >> sh) + 2));
+function scores(px, W) {
+  const out = W.bo.map(b => 4 * b);
+  for (let g = 0; g < W.G; g++) {
+    const a1 = [];
+    for (let m = 0; m < W.N1; m++) {
+      const f = g * W.N1 + m, k = W.w1[f], map = [];
+      for (let r = 0; r < 6; r++) { map.push([]); for (let c = 0; c < 6; c++) {
+        let y = W.b1[f]; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (px[2 * r + i][2 * c + j]) y += k[i][j];
+        map[r].push(hsig2(y, 3)); } }
+      a1.push(map);
+    }
+    for (let n = 0; n < W.N2; n++) {
+      const f = g * W.N2 + n, k = W.w3[f];
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+        let z = 4 * W.b3[f];
+        for (let m = 0; m < W.N1; m++) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) z += a1[m][r + i][c + j] * k[m][i][j];
+        const a3 = hsig2(z, 5);
+        for (let d = 0; d < 10; d++) out[d] += W.wo[d][f][r >> 1][c >> 1] * a3;
+      }
+    }
+  }
+  return out;
+}
+// ---- UART frame: 10 x G passes of header {0, class, group, 1} + 28 bytes of 7 pixels ---
+function frame(px, G) {
+  const body = [];
+  for (const r of px) for (const h of [r.slice(0, 7), r.slice(7)]) body.push(h.reduce((a, v, i) => a | v << (i + 1), 0));
+  const out = [];
+  for (let c = 0; c < 10; c++) for (let g = 0; g < G; g++) out.push(c << 3 | g << 1 | 1, ...body);
+  return new Uint8Array(out);
+}
+// ---- strokes -> 14x14: scaled into a 20x20 box, centred by mass in 28x28, like MNIST ---
+function rasterise(strokes, pixT) {
+  const pts = strokes.flat(); if (!pts.length) return null;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const pen = 2.6, s = (20 - pen) / Math.max(x1 - x0, y1 - y0, 40), N = 28, Q = 4;       // Q x Q samples per pixel
+  const seg = [];
+  for (const st of strokes) { if (st.length === 1) seg.push([st[0], st[0]]); for (let i = 1; i < st.length; i++) seg.push([st[i - 1], st[i]]); }
+  const cover = (ox, oy) => {
+    const a = Array.from({ length: N }, () => new Float32Array(N));
+    const S = seg.map(([p, q]) => [p[0] * s + ox, p[1] * s + oy, q[0] * s + ox, q[1] * s + oy]);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let n = 0;
+      for (let j = 0; j < Q * Q; j++) { const px = x + (j % Q + .5) / Q, py = y + ((j / Q | 0) + .5) / Q;
+        for (const [ax, ay, bx, by] of S) { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+          const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
+          if ((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2 < pen * pen / 4) { n++; break; } } }
+      a[y][x] = n / (Q * Q); }
+    return a; };
+  let ox = 14 - (x0 + x1) / 2 * s, oy = 14 - (y0 + y1) / 2 * s, a = cover(ox, oy), m = 0, mx = 0, my = 0;
+  a.forEach((r, y) => r.forEach((v, x) => { m += v; mx += v * (x + .5); my += v * (y + .5); }));
+  a = cover(ox + Math.round(14 - mx / m), oy + Math.round(14 - my / m));
+  return Array.from({ length: 14 }, (_, r) => Array.from({ length: 14 }, (_, c) =>
+    (a[2 * r][2 * c] + a[2 * r][2 * c + 1] + a[2 * r + 1][2 * c] + a[2 * r + 1][2 * c + 1]) / 4 > pixT ? 1 : 0));
+}
+if (typeof module !== "undefined") module.exports = { W, scores, frame, rasterise, DIGITS };
+
+if (typeof document !== "undefined") {
+  const $ = id => document.getElementById(id), css = v => getComputedStyle(document.documentElement).getPropertyValue(v);
+  const cv = $("draw"), cx = cv.getContext("2d"); let strokes = [], cur = null, timer, port, writer, px = null, expect = null, beat = 0;
+  const SEG = [0x3f, 6, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 7, 0x7f, 0x6f], H = y => `12,${y} 16,${y - 4} 44,${y - 4} 48,${y} 44,${y + 4} 16,${y + 4}`, V = (x, y) => `${x},${y} ${x + 4},${y + 4} ${x + 4},${y + 32} ${x},${y + 36} ${x - 4},${y + 32} ${x - 4},${y + 4}`;
+  $("seg").innerHTML = [H(10), V(50, 12), V(50, 54), H(94), V(10, 54), V(10, 12), H(52)].map(p => `<polygon points="${p}"/>`).join("") + `<circle class="dp" id="dp" cx="62" cy="96" r="4"/>`;
+  const show = d => { $("seg").setAttribute("aria-label", d === null ? "blank" : "digit " + d); [...$("seg").querySelectorAll("polygon")].forEach((e, i) => e.classList.toggle("on", d !== null && (SEG[d] >> i & 1) === 1));
+    $("pins").innerHTML = [3, 2, 1, 0].map(b => `<b class="${d !== null && (d >> b & 1) ? "on" : ""}">${d === null ? 1 : d >> b & 1}</b>`).join(""); };
+  const say = t => $("status").textContent = t;
+  const log = (t, cls = "info") => { const L = $("log"), s = document.createElement("span"); s.className = cls; s.textContent = t; L.append(s); while (L.childNodes.length > 400) L.firstChild.remove(); L.scrollTop = L.scrollHeight; };
+  const hex = b => b.toString(16).padStart(2, "0").toUpperCase();
+  function paint() {
+    cx.clearRect(0, 0, 392, 392); cx.strokeStyle = css("--grid"); cx.lineWidth = 1; cx.beginPath();
+    for (let i = 1; i < 14; i++) { cx.moveTo(i * 28, 0); cx.lineTo(i * 28, 392); cx.moveTo(0, i * 28); cx.lineTo(392, i * 28); } cx.stroke();
+    cx.strokeStyle = css("--ink"); cx.lineWidth = 24; cx.lineCap = cx.lineJoin = "round";
+    for (const s of strokes) { cx.beginPath(); cx.moveTo(...s[0]); s.forEach(p => cx.lineTo(...p)); cx.lineTo(...s[s.length - 1]); cx.stroke(); }
+  }
+  function paintPx() {
+    if (strokes.length) return paint();
+    cx.clearRect(0, 0, 392, 392); cx.fillStyle = css("--ink");
+    px && px.forEach((r, y) => r.forEach((v, x) => v && cx.fillRect(x * 28 + 1, y * 28 + 1, 26, 26)));
+  }
+  function bars(sc) {
+    const hi = sc ? Math.max(...sc) : 1, lo = sc ? Math.min(...sc) : 0;
+    $("bars").innerHTML = Array.from({ length: 10 }, (_, d) => `<div class="bar${sc && sc.indexOf(hi) === d ? " top" : ""}"><span>${d}</span><i style="width:${sc ? 2 + 98 * (sc[d] - lo) / (hi - lo || 1) : 0}%"></i><span>${sc ? sc[d] : ""}</span></div>`).join("");
+  }
+  const result = (chip) => {
+    $("chip").textContent = chip === null ? "–" : chip; $("model").textContent = expect === null ? "–" : expect;
+    $("match").textContent = chip === null || expect === null ? "–" : chip === expect ? "✓" : "✗";
+  };
+  async function recognise() {
+    if (strokes.length) px = rasterise(strokes, W.pix_t); if (!px) return;
+    const g = $("grid").getContext("2d"); g.clearRect(0, 0, 14, 14); g.fillStyle = css("--ink"); px.forEach((r, y) => r.forEach((v, x) => v && g.fillRect(x, y, 1, 1)));
+    const sc = scores(px, W); expect = sc.indexOf(Math.max(...sc)); bars(sc); result(null);
+    if (writer) { show(null); await send(px); }
+    else { show(expect); say(`Model result: ${expect} (not connected to the chip)`); }
+  }
+  const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * 392 / r.width, (e.clientY - r.top) * 392 / r.height]; };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); clearTimeout(timer); if (!strokes.length) px = null; cur = [at(e)]; strokes.push(cur); paint(); };
+  cv.onpointermove = e => { if (cur) { cur.push(at(e)); paint(); } };
+  cv.onpointerup = cv.onpointercancel = () => { cur = null; timer = setTimeout(recognise, 450); };
+  const clear = () => { clearTimeout(timer); strokes = []; px = null; expect = null; paint(); show(null); bars(null); result(null); $("grid").getContext("2d").clearRect(0, 0, 14, 14); say(""); };
+  $("clear").onclick = clear;
+  for (const d of Object.keys(DIGITS)) $("ex").insertAdjacentHTML("beforeend", `<option value="${d}">MNIST ${d}</option>`);
+  $("ex").onchange = () => { const d = $("ex").value; if (d === "") return; clear(); px = DIGITS[d].map(r => [...r].map(c => c === "#" ? 1 : 0)); paintPx(); recognise(); };
+  $("send").onclick = () => px ? recognise() : say("Write a digit first.");
+  $("link").onchange = () => $("adopt").hidden = $("link").value !== "adapter";
+  const enc = new TextEncoder(), sleep = ms => new Promise(r => setTimeout(r, ms));
+  let board = false, ready = null, t0 = 0;
+
+  async function send(px) {
+    const bytes = frame(px, W.G), baud = board ? 9600 : +$("baud").value, n = bytes.length;
+    log(`\n▶ image → chip: ${n} bytes, ${10 * W.G} passes, about ${(n * 10 / baud).toFixed(2)} s at ${baud} baud\n`);
+    log("pixels: " + px.map(r => r.map(v => v ? "#" : ".").join("")).join(" ") + "\n");
+    const body = [...bytes.slice(1, 29)].map(hex).join(" ");
+    for (let c = 0; c < 10; c++) for (let g = 0; g < W.G; g++)
+      { log(`[cls ${c} grp ${g}] `, "info"); log(hex(c << 3 | g << 1 | 1) + " ", "hd"); log(c === 0 && g === 0 ? body + "\n" : "+ 28 pixel bytes\n", "tx"); }
+    t0 = performance.now(); $("prog").value = 0;
+    say(`Sending to the chip… the model expects ${expect}.`);
+    if (board) {
+      await writer.write(enc.encode("D" + px.flat().join("") + "\n"));     // the bridge builds the same frame
+      const dur = n * 10 / baud * 1000; const tick = setInterval(() => { const f = (performance.now() - t0) / dur; $("prog").value = Math.min(1, f); if (f >= 1) clearInterval(tick); }, 50);
+    } else {
+      for (let i = 0; i < n; i += 29) { await writer.write(bytes.slice(i, i + 29)); $("prog").value = (i + 29) / n; }
+    }
+    $("rts").textContent = "1"; $("rts").classList.add("on");
+  }
+  function got(d) {
+    beat ^= 1; $("dp").classList.toggle("on", !!beat); show(d); result(d);
+    $("rts").textContent = "0"; $("rts").classList.remove("on"); $("prog").value = 1;
+    log(`◀ chip → PC: 0x${hex(48 + d)} '${d}' after ${((performance.now() - t0) / 1000).toFixed(2)} s\n`, "rx");
+    say(`Chip result: ${d}` + (expect === null ? "" : d === expect ? " — same as the model." : ` — the model says ${expect}.`));
+  }
+
+  $("conn").onclick = async () => {
+    if (!navigator.serial) return say("This browser has no Web Serial. Use Chrome or Edge on a computer.");
+    board = $("link").value === "board";
+    const flow = !board && $("rtscts").checked;
+    try { port = await navigator.serial.requestPort(); await port.open({ baudRate: board ? 115200 : +$("baud").value, flowControl: flow ? "hardware" : "none" }); }
+    catch (e) { return say("Not connected: " + e.message); }
+    writer = port.writable.getWriter(); $("conn").disabled = true; $("conn").textContent = "Connected";
+    log(`connected: ${board ? "demo board USB, bridge at 9600 baud" : "Pmod UART at " + $("baud").value + " baud" + (flow ? ", RTS/CTS" : "")}\n`);
+    const rd = port.readable.getReader(), dec = new TextDecoder();
+    let buf = "";
+    (async () => {
+      try { for (;;) { const { value, done } = await rd.read(); if (done) break;
+        if (!board) { for (const b of value) if (b >= 48 && b < 58) got(b - 48); else log(`◀ 0x${hex(b)} (ignored)\n`, "info"); continue; }
+        buf += dec.decode(value, { stream: true }); let i;
+        while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (l === "LENET READY" && ready) { ready(); log("board: bridge ready\n"); }
+          else if (/^DIGIT \d$/.test(l)) got(+l[6]);
+          else if (l.startsWith("LENET ERROR")) { say("Board: " + l.slice(12)); log("board: " + l + "\n", "rx"); } } } }
+      catch (e) { say("Connection lost: " + e.message); }
+      writer = null; $("conn").disabled = false; $("conn").textContent = "Connect chip"; $("send").disabled = true; })();
+    if (board) {
+      // paste the bridge into the board's MicroPython: Ctrl-C, paste mode, code, Ctrl-D
+      say("Starting the bridge on the demo board…"); log("pasting pad/tt_bridge.py into the RP2040 MicroPython prompt\n");
+      const ok = new Promise(res => { ready = res; setTimeout(() => res("timeout"), 15000); });
+      await writer.write(enc.encode("\x03\x03\x05" + BRIDGE.replace(/\n/g, "\r") + "\x04"));
+      if (await ok === "timeout") return say("The board did not start the bridge. Is it a Tiny Tapeout demo board with its MicroPython firmware?");
+    }
+    $("send").disabled = false;
+    say("Connected. Write a digit or pick an example." + (board ? " (DIP switches 1–5 off.)" : ` Set ui[0] = 1, ui[2] = ${$("baud").value === "9600" ? 0 : 1}, ui[4] = ${flow ? 1 : 0}; clock 10 MHz.`));
+  };
+  paint(); bars(null); show(null); result(null); matchMedia("(prefers-color-scheme:dark)").addEventListener("change", () => strokes.length ? paint() : paintPx());
+}
+</script>
+</body></html>

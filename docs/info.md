@@ -62,16 +62,17 @@ Both follow the Tiny Tapeout pinout conventions.
 ### Demo board only (UART to USB)
 
 1. Plug the demo board into the computer. Turn DIP switches 1 to 5 off, so they do not fight the RP2040.
-2. Run `python3 pad/send_digit.py board /dev/ttyACM0 7` (`COM3` or similar on Windows). It pastes `pad/tt_bridge.py` into the board's MicroPython prompt; the bridge selects this project, sets a 10 MHz clock, resets it and joins the chip's UART (9600 baud) to the USB port.
-3. After about 1.2 s the display and the script show the chip's answer, next to the answer of the integer model.
+2. Open `pad/index.html` from the project repository in Chrome or Edge. Leave **Link** on "Demo board USB", press **Connect chip** and choose the board's serial port. The page pastes `pad/tt_bridge.py` into the board's MicroPython prompt; the bridge selects this project, sets a 10 MHz clock, resets it and joins the chip's UART (9600 baud) to the USB port.
+3. Write a digit, or pick an MNIST example. The page shows the 14x14 pixels and the bytes it sends (40 passes), then the chip's answer on its own 7-segment display, the DIGIT pins and the result next to the page's own copy of the network. After about 1.2 s the board's display shows the same digit.
 
-A drawing instead of a stored digit: a text file of 14 lines of 14 characters, `#` = ink, in place of `7`.
+Without a browser: `python3 pad/send_digit.py board /dev/ttyACM0 7` (`COM3` or similar on Windows). A drawing instead of a stored digit: a text file of 14 lines of 14 characters, `#` = ink, in place of `7`.
 
 ### USB-UART adapter on the Pmod (with optional RTS/CTS)
 
-Connect a 3.3 V adapter: adapter TX to `uio[2]`, adapter RX to `uio[1]`, GND to GND, and for flow control adapter RTS to `uio[0]` (CTS) and adapter CTS to `uio[3]` (RTS). Set `ui[0]` = 1, `ui[2]` for the baud rate and `ui[4]` = 1 to use flow control. Clock the project at 10 MHz and run `python3 pad/send_digit.py adapter /dev/ttyUSB0 7 115200`.
+Connect a 3.3 V adapter: adapter TX to `uio[2]`, adapter RX to `uio[1]`, GND to GND, and for flow control adapter RTS to `uio[0]` (CTS) and adapter CTS to `uio[3]` (RTS). Set `ui[0]` = 1, `ui[2]` for the baud rate and `ui[4]` = 1 to use flow control. Clock the project at 10 MHz. On `pad/index.html` choose **Link** "USB-UART adapter", the same baud rate and, if wired, **RTS/CTS flow control**; or run `python3 pad/send_digit.py adapter /dev/ttyUSB0 7 115200`.
 
 ## External hardware
 
 - The Tiny Tapeout demo board (its RP2040 is the USB link, its 7-segment display shows the result)
+- Computer with Chrome or Edge for `pad/index.html` (Web Serial)
 - Optional: a 3.3 V USB-UART adapter with RTS/CTS on the Pmod header

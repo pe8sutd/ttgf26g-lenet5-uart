@@ -11,7 +11,7 @@ Images arrive over a UART: the demo board's RP2040 (UART to USB) or a Pmod UART 
 - `src/` RTL: `project.v` (top, protocol, UART pins), `lenet.v` (network), `uart_rx_tx.v`, `weights.v` (generated)
 - `model/` training (`train.py`), ROM generator (`gen_rom.py`), integer reference model (`golden.py`)
 - `test/` cocotb tests against the reference model, both UART links, flow control, 9600 and 115200 baud
-- `pad/` host scripts: `send_digit.py` and the RP2040 bridge `tt_bridge.py`
+- `pad/` host side: `index.html` (Web Serial page: draw or pick a digit, see the bytes sent, the chip's 7-segment display and result), `send_digit.py`, and the RP2040 bridge `tt_bridge.py`
 
 ## Rebuild the weights
 
@@ -19,6 +19,7 @@ Images arrive over a UART: the demo board's RP2040 (UART to USB) or a Pmod UART 
 python3 model/train.py --data <mnist dir> --g 4 --n1 1 --n2 2 --lr 3e-2 --epochs 80 --seed 4 --out model/weights.json
 python3 model/gen_rom.py
 python3 model/make_test_digits.py <mnist dir>
+python3 model/gen_pad.py
 cd test && make
 ```
 
